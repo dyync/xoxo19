@@ -1023,11 +1023,79 @@ def image_generate(image_model,image_prompt,image_device,image_compute_type):
                 if res_json["result_status"] == 200:
                     return f'{res_json["result_data"]["output_path"]}'
                 else: 
-                    return './images/two_dragons_fighting_in_space.png'
+                    return f'{IMAGE_DEFAULT}'
             else:
                 print('[image_generate] ERROR IMAGE SERVER DOWN!?')
                 logging.info('[image_generate] ERROR IMAGE SERVER DOWN!?')
-                return './images/two_dragons_fighting_in_space.png'
+                return f'{IMAGE_DEFAULT}'
+
+    except Exception as e:
+        return f'Error: {e}'
+
+
+
+
+
+def video_generate(video_prompt,video_image,video_model,video_device,video_compute_type,video_variant,video_decode_chunk_size,video_motion_bucket_id,video_noise_aug_strength):  
+    try:
+        print(f'[video_generate] starting ...')
+        logging.info(f'[video_generate] starting ...')
+      
+        VIDEO_URL = f'http://container_video:{os.getenv("VIDEO_PORT")}/generate'
+
+        print(f'[video_generate] VIDEO_URL ... {VIDEO_URL}')
+        logging.info(f'[video_generate] VIDEO_URL ... {VIDEO_URL}')
+
+        print(f'[video_generate] getting status ... ')
+        logging.info(f'[video_generate] getting status ... ')
+        
+        response = requests.post(VIDEO_URL, json={
+            "method": "status"
+        }, timeout=600)
+
+        if response.status_code == 200:          
+            print(f'[video_generate] >> got response == 200 ... building json ... {response}')
+            logging.info(f'[video_generate] >> got response == 200 ... building json ... {response}')
+            res_json = response.json()    
+            print(f'[video_generate] >> got res_json ... {res_json}')
+            logging.info(f'[video_generate] >> got res_json ... {res_json}')
+
+            if res_json["result_data"] == "ok":
+                print(f'[video_generate] >> status: "ok" ... starting to generate video .... ')
+                logging.info(f'[video_generate] >> status: "ok" ... starting to generate video .... ')
+      
+                response = requests.post(VIDEO_URL, json={
+                    "method": "generate_video",
+                    "video_prompt": video_prompt,
+                    "video_image": video_image,
+                    "video_model": video_model,
+                    "video_device": video_device,
+                    "video_compute_type": video_compute_type,
+                    "video_variant": video_variant,
+                    "video_decode_chunk_size": video_decode_chunk_size,
+                    "video_motion_bucket_id": video_motion_bucket_id,
+                    "video_noise_aug_strength": video_noise_aug_strength,
+                    "video_fps": video_fps
+                })
+
+                print(f'[video_generate] >> got response #22222 == 200 ... building json ... {response}')
+                logging.info(f'[video_generate] >> got response #22222 == 200 ... building json ... {response}')
+                
+                res_json = response.json()
+   
+                print(f'[video_generate] >> #22222 got res_json ... {res_json}')
+                logging.info(f'[video_generate] >> #22222 got res_json ... {res_json}')   
+                print(f'[video_generate] >> #22222 got res_json["result_data"]["output_path"] ... {res_json["result_data"]["output_path"]}')
+                logging.info(f'[video_generate] >> #22222 got res_json["result_data"]["output_path"] ... {res_json["result_data"]["output_path"]}')
+                
+                if res_json["result_status"] == 200:
+                    return f'{res_json["result_data"]["output_path"]}'
+                else: 
+                    return f'{VIDEO_DEFAULT}'
+            else:
+                print('[video_generate] ERROR IMAGE SERVER DOWN!?')
+                logging.info('[video_generate] ERROR IMAGE SERVER DOWN!?')
+                return f'{VIDEO_DEFAULT}'
 
     except Exception as e:
         return f'Error: {e}'
@@ -2096,16 +2164,16 @@ def create_app():
                             audio_compute_type=gr.Radio(["int8"], value="int8", label="Compute type", info="Select a compute type")
                 
                     with gr.Column(scale=1):
-                        with gr.Row() as vllm_prompt_output:
+                        with gr.Row() as row_audio_output:
                             audio_path = gr.Textbox(visible=True)
                             audio_output = gr.Textbox(label="Transcription", lines=8)
-                        with gr.Row() as vllm_prompt:
-                            audio_transcribe_btn = gr.Button("Transcribe")
+                        with gr.Row() as row_audio_transcribe:
+                            audio_transcribe_btn = gr.Button("Audio Transcribe")
                         
             with gr.TabItem("Image", id=1):
+                with gr.Row(visible=True) as row_image_out:
+                    image_output = gr.Image(value=f'{IMAGE_DEFAULT}', label="Image", show_label=False)
                 with gr.Row(visible=True) as row_image:
-                    with gr.Column(scale=1):
-                        image_output = gr.Image(value=f'{IMAGE_DEFAULT}', label="Image", show_label=False)
                     with gr.Column(scale=2):
                         with gr.Accordion(("Image"), open=True, visible=True) as acc_image:
                             image_prompt = gr.Textbox(placeholder=f'Two dragons fighting in space', value=f'Two dragons fighting in space', label="Image prompt", show_label=True, visible=True, lines=3)
@@ -2115,29 +2183,33 @@ def create_app():
                             image_compute_type=gr.Radio(["torch.float16", "torch.float32"], value="torch.float16", label="Compute type", info="Select a compute type")
                 
                     with gr.Column(scale=1):
-                        with gr.Row() as vllm_prompt_output:
+                        with gr.Row() as row_image_output:
                             image_path = gr.Textbox(visible=True)
-                        with gr.Row() as vllm_prompt:
+                        with gr.Row() as row_image_generate:
                             image_generate_btn = gr.Button("Image generate")
                                             
             with gr.TabItem("Video", id=2):
+                with gr.Row(visible=True) as row_video_output:
+                    video_output = gr.Video(value=f'{VIDEO_DEFAULT}', label="Video", show_label=False)
                 with gr.Row(visible=True) as row_video:
-                    with gr.Column(scale=1):
-                        image_output = gr.Video(value=f'{VIDEO_DEFAULT}', label="Video", show_label=False)
                     with gr.Column(scale=2):
-                        with gr.Accordion(("Image"), open=True, visible=True) as acc_image:
-                            image_output = gr.Image(value=f'{IMAGE_DEFAULT}', label="Image", show_label=False)
-                            image_prompt = gr.Textbox(placeholder=f'Two dragons fighting in space', value=f'Two dragons fighting in space', label="Image prompt", show_label=True, visible=True, lines=3)
-                            image_model=gr.Dropdown(defaults_frontend['image_models'], label="Model ID", info="Select a Image model")
-                            
-                            image_device=gr.Radio(["cpu", "cuda"], value="cpu", label="Select architecture", info="Your system supports CUDA!. Make sure all drivers installed. /checkcuda if cuda")
-                            image_compute_type=gr.Radio(["int8"], value="int8", label="Compute type", info="Select a compute type")
+                        with gr.Accordion(("Video"), open=True, visible=True) as acc_video:
+                            video_prompt = gr.Textbox(placeholder=f'Two dragons fighting in space', value=f'Two dragons fighting in space', label="Video prompt", show_label=True, visible=True, lines=3)
+                            video_image = gr.Textbox(placeholder=f'sp5rk.png', value=f'sp5rk.png', label="Video promImaget", show_label=True, visible=True)
+                            video_model=gr.Dropdown(defaults_frontend['video_models'], label="Model ID", info="Select a Video model")                            
+                            video_device=gr.Radio(["cuda"], value="cuda", label="Select architecture", info="Your system supports CUDA!. Make sure all drivers installed. /checkcuda if cuda")
+                            video_compute_type=gr.Radio(["torch.float16","torch.float32"], value="torch.float16", label="Compute type", info="Select a compute type")
+                            video_variant=gr.Radio(["fp16"], value="fp16", label="Variant", info="Select a variant type")
+                            video_decode_chunk_size=gr.Slider(8, 24, step=4, value=8, label="decode_chunk_size", info=f"Choose decode_chunk_size."),
+                            video_motion_bucket_id=gr.Slider(100, 540, step=20, value=180, label="motion_bucket_id", info=f"Choose motion_bucket_id."),
+                            video_noise_aug_strength=gr.Slider(0.1, 0.9, step=0.1, value=0.1, label="noise_aug_strength", info=f"Choose noise_aug_strength."),
+                            video_fps=gr.Slider(1, 30, step=1, value=10, label="decode_chunk_size", info=f"Choose decode_chunk_size."),
                 
                     with gr.Column(scale=1):
-                        with gr.Row() as vllm_prompt_output:
-                            image_path = gr.Textbox(visible=True)
-                        with gr.Row() as vllm_prompt:
-                            image_generate_btn = gr.Button("Image generate")
+                        with gr.Row() as row_video_output:
+                            video_path = gr.Textbox(visible=True)
+                        with gr.Row() as row_video_generate:
+                            video_generate_btn = gr.Button("Image generate")
                                     
             with gr.TabItem("Interface", id=3):
                 with gr.Row(visible=True) as row_interface:
@@ -2187,6 +2259,12 @@ def create_app():
             image_generate,
             [image_model,image_prompt,image_device,image_compute_type],
             image_output
+        )
+       
+        video_generate_btn.click(
+            video_generate,
+            [video_prompt,video_image,video_model,video_device,video_compute_type,video_variant,video_decode_chunk_size,video_motion_bucket_id,video_noise_aug_strength],
+            video_output
         )
 
         # aaaa

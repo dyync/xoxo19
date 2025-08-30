@@ -102,10 +102,6 @@ async def root():
 
 @app.get("/images/{image_name}")
 async def get_image(image_name: str):
-    """
-    Serve generated PNG images.
-    Example: /images/generated_image.png
-    """
     image_path = f"./{image_name}"
     if not os.path.exists(image_path):
         raise HTTPException(status_code=404, detail="Image not found")
@@ -138,7 +134,7 @@ async def generate(request: Request):
                 req_data["image_model"],
                 req_data["image_prompt"],
                 req_data["image_device"],
-                eval(req_data["image_compute_type"]),  # Converts string to torch.dtype
+                eval(req_data["image_compute_type"]),
                 req_image_path
             )
             print(f'[{datetime.now().strftime("%Y-%m-%d %H:%M:%S")}] [generate_image] result {result}')

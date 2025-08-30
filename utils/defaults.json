@@ -26,6 +26,9 @@
         "image_models": [
             "stabilityai/stable-diffusion-2"
         ],
+        "video_models": [
+            "stabilityai/stable-video-diffusion-img2vid-xt"
+        ],
         "vllm_supported_architectures": [
             "aquilaforcausallm",
             "aquilamodel",
