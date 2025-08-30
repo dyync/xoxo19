@@ -34,6 +34,7 @@ async def update_timer():
 
 DOCKER_API_URL = f'http://container_backend:{os.getenv("BACKEND_PORT")}/docker'
 IMAGE_DEFAULT = f'/usr/src/app/image/sp5rk.png'
+VIDEO_DEFAULT = f'/usr/src/app/video/napoli.mp4'
 REQUEST_TIMEOUT = 300
 
 def wait_for_backend():
@@ -2103,6 +2104,26 @@ def create_app():
                         
             with gr.TabItem("Image", id=1):
                 with gr.Row(visible=True) as row_image:
+                    with gr.Column(scale=1):
+                        image_output = gr.Image(value=f'{IMAGE_DEFAULT}', label="Image", show_label=False)
+                    with gr.Column(scale=2):
+                        with gr.Accordion(("Image"), open=True, visible=True) as acc_image:
+                            image_prompt = gr.Textbox(placeholder=f'Two dragons fighting in space', value=f'Two dragons fighting in space', label="Image prompt", show_label=True, visible=True, lines=3)
+                            image_model=gr.Dropdown(defaults_frontend['image_models'], label="Model ID", info="Select a Image model")
+                            
+                            image_device=gr.Radio(["cpu", "cuda"], value="cuda", label="Select architecture", info="Your system supports CUDA!. Make sure all drivers installed. /checkcuda if cuda")
+                            image_compute_type=gr.Radio(["torch.float16", "torch.float32"], value="torch.float16", label="Compute type", info="Select a compute type")
+                
+                    with gr.Column(scale=1):
+                        with gr.Row() as vllm_prompt_output:
+                            image_path = gr.Textbox(visible=True)
+                        with gr.Row() as vllm_prompt:
+                            image_generate_btn = gr.Button("Image generate")
+                                            
+            with gr.TabItem("Video", id=2):
+                with gr.Row(visible=True) as row_video:
+                    with gr.Column(scale=1):
+                        image_output = gr.Video(value=f'{VIDEO_DEFAULT}', label="Video", show_label=False)
                     with gr.Column(scale=2):
                         with gr.Accordion(("Image"), open=True, visible=True) as acc_image:
                             image_output = gr.Image(value=f'{IMAGE_DEFAULT}', label="Image", show_label=False)
@@ -2118,7 +2139,7 @@ def create_app():
                         with gr.Row() as vllm_prompt:
                             image_generate_btn = gr.Button("Image generate")
                                     
-            with gr.TabItem("Interface", id=2):
+            with gr.TabItem("Interface", id=3):
                 with gr.Row(visible=True) as row_interface:
                     with gr.Column(scale=2):
                         with gr.Accordion(("Interface"), open=True, visible=True) as acc_interface:
